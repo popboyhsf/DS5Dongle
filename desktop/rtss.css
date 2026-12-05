@@ -7,3 +7,5 @@
 .ds5-rtss button { background: var(--secondary); color: var(--secondary-foreground); cursor: pointer; }
 .ds5-rtss button:disabled { opacity: .6; }
 .ds5-rtss [role=status]:empty { display: none; }
+.ds5-rtss .ds5-startup { display: flex; align-items: center; gap: .5rem; margin-top: .4rem; cursor: pointer; }
+.ds5-rtss .ds5-startup input { appearance: auto; width: 1rem; height: 1rem; flex: none; padding: 0; accent-color: var(--primary); }

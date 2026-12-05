@@ -2,6 +2,7 @@
 #include "offline_web.h"
 #include "config_browser.h"
 #include "web_cache.h"
+#include "startup.h"
 #include <memory>
 #include <thread>
 
@@ -23,6 +24,11 @@ void serve(const Asset& asset, httplib::Response& response) {
     const auto length=SizeofResource(module,info);
     response.set_content(ptr,length,asset.mime);
 }
+bool local_settings_request(const httplib::Request& req) {
+    return req.get_header_value("Origin") == "http://" + authority &&
+           req.get_header_value("X-DS5-Settings") == "1";
+}
+
 bool start(OsdSettings& settings) {
     server=std::make_unique<httplib::Server>();
     server->new_task_queue=[] {return new httplib::ThreadPool(2,4,16);};
@@ -70,12 +76,26 @@ bool start(OsdSettings& settings) {
         res.set_content(to_utf8(settings.get()),"text/plain; charset=utf-8");
     });
     server->Post("/api/rtss/template",[&settings](const httplib::Request& req,httplib::Response& res) {
-        if(req.get_header_value("Origin")!="http://"+authority || req.get_header_value("X-DS5-Settings")!="1") {
+        if(!local_settings_request(req)) {
             res.status=403; return;
         }
         auto value=from_utf8(req.body);
         if((value.empty() && !req.body.empty()) || !settings.save(value)) {res.status=400; return;}
         res.status=204;
+    });
+    server->Get("/api/startup", [](const auto&, auto& res) {
+        StartupRegistration state{};
+        if (read_startup_registration(state) != ERROR_SUCCESS) { res.status = 500; return; }
+        const char* value = state == StartupRegistration::enabled ? "true" :
+                            state == StartupRegistration::other ? "other" : "false";
+        res.set_content(value, "text/plain; charset=utf-8");
+    });
+    server->Post("/api/startup", [](const httplib::Request& req, httplib::Response& res) {
+        if (!local_settings_request(req)) { res.status = 403; return; }
+        if (req.body != "true" && req.body != "false") { res.status = 400; return; }
+        const LSTATUS result = set_startup_registration(req.body == "true");
+        if (result == ERROR_FILENAME_EXCED_RANGE) { res.status = 422; return; }
+        res.status = result == ERROR_SUCCESS ? 204 : 500;
     });
     listener=std::thread([] {server->listen_after_bind();});
     return true;

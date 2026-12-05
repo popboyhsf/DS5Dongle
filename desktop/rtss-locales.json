@@ -11,7 +11,14 @@
     "save": "保存显示文本",
     "saved": "已保存到此电脑",
     "loadError": "无法读取本机设置，请重新打开配置窗口。",
-    "saveError": "保存失败，请确认托盘程序正在运行。"
+    "saveError": "保存失败，请确认托盘程序正在运行。",
+    "startup": "登录 Windows 时自动启动托盘程序",
+    "startupOn": "已启用开机自启",
+    "startupOff": "已关闭开机自启",
+    "startupOther": "另一份程序已注册为启动项。勾选可改为当前版本。",
+    "startupLoadError": "无法读取启动项，请重新打开配置窗口。",
+    "startupSaveError": "无法更改 Windows 启动项。",
+    "startupLongPath": "程序路径过长，请将程序移到较短的路径后重试。"
   },
   "en": {
     "tokens": [
@@ -25,7 +32,14 @@
     "save": "Save display text",
     "saved": "Saved on this PC",
     "loadError": "Could not load settings. Reopen the configuration window.",
-    "saveError": "Could not save. Make sure the tray app is running."
+    "saveError": "Could not save. Make sure the tray app is running.",
+    "startup": "Start the tray app when I sign in to Windows",
+    "startupOn": "Startup enabled",
+    "startupOff": "Startup disabled",
+    "startupOther": "Another copy is registered. Select this option to use the current copy.",
+    "startupLoadError": "Could not read the startup setting. Reopen the configuration window.",
+    "startupSaveError": "Could not change the Windows startup setting.",
+    "startupLongPath": "The file path is too long. Move the app to a shorter path and try again."
   },
   "ru": {
     "tokens": [
@@ -39,7 +53,14 @@
     "save": "Сохранить текст",
     "saved": "Сохранено на этом компьютере",
     "loadError": "Не удалось загрузить настройки. Откройте окно снова.",
-    "saveError": "Не удалось сохранить текст. Проверьте, запущено ли приложение в трее."
+    "saveError": "Не удалось сохранить текст. Проверьте, запущено ли приложение в трее.",
+    "startup": "Запускать приложение в трее при входе в Windows",
+    "startupOn": "Автозапуск включён",
+    "startupOff": "Автозапуск отключён",
+    "startupOther": "В автозагрузке указана другая копия. Установите флажок, чтобы запускать эту.",
+    "startupLoadError": "Не удалось прочитать параметры автозагрузки. Откройте окно снова.",
+    "startupSaveError": "Не удалось изменить параметры автозагрузки Windows.",
+    "startupLongPath": "Путь слишком длинный. Переместите приложение в папку с более коротким путём и повторите попытку."
   },
   "fr": {
     "tokens": [
@@ -53,6 +74,13 @@
     "save": "Enregistrer le texte",
     "saved": "Texte enregistré sur cet ordinateur",
     "loadError": "Impossible de lire les réglages. Rouvrez la fenêtre de configuration.",
-    "saveError": "Échec de l’enregistrement. Vérifiez que l’application est en cours d’exécution."
+    "saveError": "Échec de l’enregistrement. Vérifiez que l’application est en cours d’exécution.",
+    "startup": "Lancer l’application dans la zone de notification à l’ouverture de session Windows",
+    "startupOn": "Démarrage automatique activé",
+    "startupOff": "Démarrage automatique désactivé",
+    "startupOther": "Une autre copie est enregistrée. Cochez cette case pour utiliser la copie actuelle.",
+    "startupLoadError": "Impossible de lire le réglage de démarrage. Rouvrez la fenêtre de configuration.",
+    "startupSaveError": "Impossible de modifier le réglage de démarrage de Windows.",
+    "startupLongPath": "Le chemin est trop long. Déplacez l’application vers un chemin plus court et réessayez."
   }
 }

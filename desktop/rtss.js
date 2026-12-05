@@ -8,11 +8,21 @@
     <h3>RTSS</h3><label for="rtss-template"></label>
     <input id="rtss-template" maxlength="120" autocomplete="off" disabled>
     <small></small><output></output>
-    <button type="button" disabled></button><span role="status"></span>`;
+    <button type="button" disabled></button><span role="status"></span>
+    <label class="ds5-startup"><input id="ds5-startup" type="checkbox" disabled><span></span></label>
+    <small id="ds5-startup-message" role="status"></small>`;
   const input = section.querySelector("input");
   const button = section.querySelector("button");
   const output = section.querySelector("output");
   const status = section.querySelector('[role="status"]');
+  const startup = section.querySelector("#ds5-startup");
+  const startupLabel = section.querySelector(".ds5-startup span");
+  const startupMessage = section.querySelector("#ds5-startup-message");
+  let startupFeedback = "";
+  function startupNotice(key) {
+    startupFeedback = key;
+    startupMessage.textContent = copy()[key] || "";
+  }
   const base = "/api/rtss/";
   const headers = {"X-DS5-Settings":"1", "Content-Type":"text/plain;charset=UTF-8"};
   const locales = await fetch("/rtss-locales.json").then(r => r.json());
@@ -55,6 +65,8 @@
     input.placeholder = "{" + copy().tokens[0] + "} [{" + copy().tokens[2] + "}]";
     output.setAttribute("aria-label", copy().example);
     button.textContent = copy().save;
+    startupLabel.textContent = copy().startup;
+    startupNotice(startupFeedback);
     message(feedback);
     preview();
   }
@@ -66,6 +78,31 @@
   new MutationObserver(refreshLanguage).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]});
   new MutationObserver(mount).observe(root, {childList:true, subtree:true});
   mount();
+  async function loadStartup() {
+    try {
+      const response = await fetch("/api/startup", {cache:"no-store"});
+      if (!response.ok) throw Error(response.status);
+      const state = await response.text();
+      startup.checked = state === "true";
+      startup.indeterminate = state === "other";
+      startupNotice(startup.indeterminate ? "startupOther" : "");
+      startup.disabled = false;
+    } catch { startupNotice("startupLoadError"); }
+  }
+  startup.addEventListener("change", async () => {
+    const enabled = startup.checked;
+    startup.disabled = true;
+    try {
+      const response = await fetch("/api/startup", {method:"POST", headers, body:String(enabled)});
+      if (!response.ok) throw Error(String(response.status));
+      startupNotice(enabled ? "startupOn" : "startupOff");
+      startup.disabled = false;
+    } catch (err) {
+      await loadStartup();
+      if (!startup.disabled) startupNotice(err.message === "422" ? "startupLongPath" : "startupSaveError");
+    }
+  });
+  loadStartup();
   input.addEventListener("input", () => { preview(); message(""); });
   async function save() {
     button.disabled = true;

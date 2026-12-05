@@ -1,6 +1,6 @@
 # Pico2W DualSense 5 Bridge
 
-[下载 Windows x64 托盘程序（适用于固件 v0.8）](https://github.com/popboyhsf/DS5Dongle/releases/tag/desktop-v1.0.1) · [RTSS 电量与本地配置使用说明](desktop/README.md)
+[下载 Windows x64 托盘程序（适用于固件 v0.8）](https://github.com/popboyhsf/DS5Dongle/releases/tag/desktop-v1.1.0) · [RTSS 电量与本地配置使用说明](desktop/README.md)
 
 [English](./README.md)
 > 将 Pico2W 变成 DS5 手柄的无线适配器

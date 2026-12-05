@@ -1,6 +1,6 @@
 # Pico2W DualSense 5 Bridge
 
-[Download the Windows x64 tray app for DS5Dongle v0.8](https://github.com/popboyhsf/DS5Dongle/releases/tag/desktop-v1.0.1) · [RTSS battery overlay and local configuration](desktop/README.md)
+[Download the Windows x64 tray app for DS5Dongle v0.8](https://github.com/popboyhsf/DS5Dongle/releases/tag/desktop-v1.1.0) · [RTSS battery overlay and local configuration](desktop/README.md)
 
 [中文](./README.CN.md)
 
