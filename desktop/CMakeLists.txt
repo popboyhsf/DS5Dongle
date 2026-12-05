@@ -8,7 +8,7 @@ add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/utf-8> $<$<COMPILE_LANGUAGE:CXX>:
 add_library(battery STATIC controller.cpp overlay.cpp osd_format.cpp)
 target_link_libraries(battery PUBLIC hid cfgmgr32 shlwapi advapi32)
 include(web_assets.cmake)
-add_executable(DS5DongleBattery WIN32 tray.cpp offline_web.cpp web_cache.cpp config.rc "${CMAKE_CURRENT_BINARY_DIR}/web_assets.rc")
+add_executable(DS5DongleBattery WIN32 tray.cpp config_browser.cpp offline_web.cpp web_cache.cpp config.rc "${CMAKE_CURRENT_BINARY_DIR}/web_assets.rc")
 target_include_directories(DS5DongleBattery PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 target_link_libraries(DS5DongleBattery PRIVATE battery shell32 crypt32 ole32)
 add_custom_command(TARGET DS5DongleBattery POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_directory

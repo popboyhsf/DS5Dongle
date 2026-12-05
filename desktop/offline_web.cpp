@@ -1,6 +1,6 @@
 #include "vendor/cpp-httplib/httplib.h"
 #include "offline_web.h"
-#include <shellapi.h>
+#include "config_browser.h"
 #include "web_cache.h"
 #include <memory>
 #include <thread>
@@ -59,7 +59,10 @@ bool start(OsdSettings& settings) {
             } else res.set_content(std::move(content), asset.mime);
         };
         server->Get(asset.path, handler);
-        if (std::string_view(asset.path) == "/index.html") server->Get("/", handler);
+        if (std::string_view(asset.path) == "/index.html") {
+            server->Get("/", handler);
+            server->Get(config_window_path, handler);
+        }
     }
     for(auto asset:assets)
         server->Get(asset.path,[asset](const auto&,auto& res){serve(asset,res);});
@@ -83,17 +86,7 @@ void open_offline_config(HWND owner, OsdSettings& settings) {
         MessageBoxW(owner,L"无法打开本地配置端口 38508。请检查端口占用后再试。",L"DS5 Bridge Config",MB_ICONERROR);
         return;
     }
-    const auto args=L"--app=http://"+std::wstring(authority.begin(),authority.end())+L"/";
-    for(auto exe:{L"chrome.exe",L"msedge.exe"}) {
-        SHELLEXECUTEINFOW launch{sizeof(launch)};
-        launch.fMask=SEE_MASK_FLAG_NO_UI;
-        launch.hwnd=owner;
-        launch.lpFile=exe;
-        launch.lpParameters=args.c_str();
-        launch.nShow=SW_SHOWNORMAL;
-        if(ShellExecuteExW(&launch)) return;
-    }
-    MessageBoxW(owner,L"请使用 Chrome 或 Edge 打开 http://127.0.0.1:38508/。",L"DS5 Bridge Config",MB_ICONINFORMATION);
+    show_config_browser(owner, std::wstring(authority.begin(), authority.end()));
 }
 void stop_offline_config() {
     if(server) {
