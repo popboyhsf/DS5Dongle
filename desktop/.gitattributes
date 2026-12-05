@@ -1,0 +1,2 @@
+# Preserve the upstream distribution byte-for-byte for SHA-256 verification.
+web-0.8/** -text

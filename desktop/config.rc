@@ -1,0 +1,2 @@
+#include "tray_resources.h"
+IDI_DS5 ICON "DS5 Bridge Config.ico"

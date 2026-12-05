@@ -23,7 +23,7 @@ void serve(const Asset& asset, httplib::Response& response) {
     const auto length=SizeofResource(module,info);
     response.set_content(ptr,length,asset.mime);
 }
-bool start(HWND owner, OsdSettings& settings) {
+bool start(OsdSettings& settings) {
     server=std::make_unique<httplib::Server>();
     server->new_task_queue=[] {return new httplib::ThreadPool(2,4,16);};
     server->set_payload_max_length(1024);
@@ -46,15 +46,14 @@ bool start(HWND owner, OsdSettings& settings) {
         return httplib::Server::HandlerResponse::Unhandled;
     });
     for (const auto& asset : upstream_assets()) {
-        auto handler = [&asset, owner](const httplib::Request&, httplib::Response& res) {
+        auto handler = [&asset](const httplib::Request&, httplib::Response& res) {
             std::string content;
             if (!cached_web_content(asset, content)) {
                 res.status = 503;
-                res.set_content("首次配置需要联网从 ds5-0.8.awalol.eu.org 下载并校验网页。请检查网络和本机缓存目录权限后刷新重试。 RTSS 电量监测继续运行。", "text/plain; charset=utf-8");
+                res.set_content("本地 0.8 网页缺失或校验失败。请完整解压发布包，确认 web-0.8 文件夹与 EXE 在同一目录，然后刷新页面。RTSS 电量监测继续运行。", "text/plain; charset=utf-8");
                 return;
             }
             if (std::string_view(asset.path) == "/index.html") {
-                PostMessageW(owner, WM_APP + 4, 0, 0);
                 content.insert(content.find("</head>"), "<link rel=\"stylesheet\" href=\"/rtss.css\"><script defer src=\"/rtss.js\"></script>");
                 res.set_content(std::move(content), "text/html; charset=utf-8");
             } else res.set_content(std::move(content), asset.mime);
@@ -80,7 +79,7 @@ bool start(HWND owner, OsdSettings& settings) {
 }
 }
 void open_offline_config(HWND owner, OsdSettings& settings) {
-    if(!server && !start(owner, settings)) {
+    if(!server && !start(settings)) {
         MessageBoxW(owner,L"无法打开本地配置端口 38508。请检查端口占用后再试。",L"DS5 Bridge Config",MB_ICONERROR);
         return;
     }

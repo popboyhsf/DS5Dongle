@@ -11,4 +11,3 @@ struct WebAsset {
 
 const std::vector<WebAsset>& upstream_assets();
 bool cached_web_content(const WebAsset& asset, std::string& content);
-HICON cached_web_icon();

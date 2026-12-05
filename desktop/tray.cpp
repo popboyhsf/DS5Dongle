@@ -1,6 +1,6 @@
 #include "battery.h"
 #include "offline_web.h"
-#include "web_cache.h"
+#include "tray_resources.h"
 #include <shellapi.h>
 #include <thread>
 #include <mutex>
@@ -15,7 +15,6 @@ OsdSettings settings;
 HANDLE stop_event;
 std::wstring status = L"正在查找手柄";
 std::mutex status_lock;
-bool has_web_icon = false;
 NOTIFYICONDATAW icon{sizeof(icon)};
 
 std::wstring overlay_status(Overlay result) {
@@ -63,19 +62,8 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         icon.uID = 1;
         icon.uCallbackMessage = tray_event;
         icon.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
-        icon.hIcon = cached_web_icon();
-        if (!icon.hIcon) icon.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
-        else has_web_icon = true;
+        icon.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_DS5));
         refresh_tip(NIM_ADD);
-        return 0;
-    case WM_APP + 4:
-        if (!has_web_icon) {
-            if (auto image = cached_web_icon()) {
-                icon.hIcon = image;
-                has_web_icon = true;
-                refresh_tip(NIM_MODIFY);
-            }
-        }
         return 0;
     case status_event: refresh_tip(NIM_MODIFY); return 0;
     case tray_event:
@@ -109,7 +97,6 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
     case WM_DESTROY:
         SetEvent(stop_event);
         Shell_NotifyIconW(NIM_DELETE, &icon);
-        if (has_web_icon) DestroyIcon(icon.hIcon);
         PostQuitMessage(0);
         return 0;
     }
