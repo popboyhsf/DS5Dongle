@@ -1,6 +1,7 @@
 #include "battery.h"
 #include "offline_web.h"
 #include "tray_resources.h"
+#include "tray_language.h"
 #include <shellapi.h>
 #include <thread>
 #include <mutex>
@@ -14,19 +15,17 @@ constexpr UINT tray_event = WM_APP + 1, status_event = WM_APP + 2;
 const UINT taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
 OsdSettings settings;
 HANDLE stop_event;
-std::wstring status = L"正在查找手柄";
+TrayLanguage language = read_tray_language();
+ControllerState device_state = ControllerState::searching;
+int device_power = -1;
+std::optional<Overlay> last_overlay;
 std::mutex status_lock;
 NOTIFYICONDATAW icon{sizeof(icon)};
 
-std::wstring overlay_status(Overlay result) {
-    switch (result) {
-    case Overlay::ready: return L"RTSS 已连接";
-    case Overlay::offline: return L"等待 RTSS 启动";
-    case Overlay::busy: return L"RTSS 忙，正在重试";
-    case Overlay::full: return L"RTSS 的 OSD 槽位已满";
-    case Overlay::incompatible: return L"RTSS 共享内存格式不兼容";
-    default: return L"无法访问 RTSS，请检查运行权限";
-    }
+std::pair<std::wstring, std::wstring> status_lines() {
+    std::lock_guard<std::mutex> guard(status_lock);
+    return {controller_status(language, device_state, device_power),
+            last_overlay ? overlay_status(language, *last_overlay) : L""};
 }
 
 void monitor(HWND window) {
@@ -35,11 +34,12 @@ void monitor(HWND window) {
         const auto sample = controller.sample();
         const auto text = settings.render(sample);
         const auto overlay = update_overlay(text.empty() ? nullptr : text.c_str());
-        const auto next = sample.status + L"\n" + overlay_status(overlay);
         {
             std::lock_guard<std::mutex> guard(status_lock);
-            if (status != next) {
-                status = next;
+            if (sample.state != device_state || sample.power != device_power || overlay != last_overlay) {
+                device_state = sample.state;
+                device_power = sample.power;
+                last_overlay = overlay;
                 PostMessageW(window, status_event, 0, 0);
             }
         }
@@ -49,7 +49,8 @@ void monitor(HWND window) {
 }
 
 void refresh_tip(DWORD operation) {
-    std::lock_guard<std::mutex> guard(status_lock);
+    const auto [device, overlay] = status_lines();
+    const auto status = overlay.empty() ? device : device + L"\n" + overlay;
     wcsncpy_s(icon.szTip, status.c_str(), _TRUNCATE);
     Shell_NotifyIconW(operation, &icon);
 }
@@ -66,21 +67,21 @@ LRESULT CALLBACK window_proc(HWND window, UINT message, WPARAM wparam, LPARAM lp
         icon.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_DS5));
         refresh_tip(NIM_ADD);
         return 0;
+    case tray_language_changed:
+        language = read_tray_language();
+        refresh_tip(NIM_MODIFY);
+        return 0;
     case status_event: refresh_tip(NIM_MODIFY); return 0;
     case tray_event:
         if (lparam == WM_LBUTTONDBLCLK) open_offline_config(window, settings);
         if (lparam == WM_RBUTTONUP || lparam == WM_CONTEXTMENU) {
             HMENU menu = CreatePopupMenu();
-            {
-                std::lock_guard<std::mutex> guard(status_lock);
-                const auto split = status.find(L'\n');
-                AppendMenuW(menu, MF_GRAYED, 0, status.substr(0, split).c_str());
-                if (split != std::wstring::npos)
-                    AppendMenuW(menu, MF_GRAYED, 0, status.substr(split + 1).c_str());
-            }
+            const auto [device, overlay] = status_lines();
+            AppendMenuW(menu, MF_GRAYED, 0, device.c_str());
+            if (!overlay.empty()) AppendMenuW(menu, MF_GRAYED, 0, overlay.c_str());
             AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-            AppendMenuW(menu, MF_STRING, 1, L"打开本地配置");
-            AppendMenuW(menu, MF_STRING, 2, L"退出");
+            AppendMenuW(menu, MF_STRING, 1, open_settings_label(language));
+            AppendMenuW(menu, MF_STRING, 2, quit_label(language));
             POINT point{};
             GetCursorPos(&point);
             SetForegroundWindow(window);

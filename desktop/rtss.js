@@ -52,10 +52,33 @@
     const r = await fetch(base + path, {method:"POST", headers, body});
     if (!r.ok) throw Error(r.status);
   }
+  let requestedLanguage, syncedLanguage, sendingLanguage = false;
+  async function syncTrayLanguage() {
+    if (sendingLanguage || !requestedLanguage || requestedLanguage === syncedLanguage) return;
+    sendingLanguage = true;
+    try {
+      while (requestedLanguage !== syncedLanguage) {
+        const code = requestedLanguage;
+        const response = await fetch("/api/tray/language", {
+          method: "POST", headers, body: code, keepalive: true
+        });
+        if (!response.ok) throw Error(response.status);
+        syncedLanguage = code;
+      }
+    } catch {
+      setTimeout(syncTrayLanguage, 3000);
+    } finally {
+      sendingLanguage = false;
+    }
+  }
   function refreshLanguage() {
     const tag = (document.documentElement.lang || root.querySelector(".language-select")?.value || "").toLowerCase();
 
     const next = Object.hasOwn(locales, tag.split("-")[0]) ? tag.split("-")[0] : "en";
+    if (tag && requestedLanguage !== next) {
+      requestedLanguage = next;
+      syncTrayLanguage();
+    }
     if (next === lang) return;
     lang = next;
     translateTokens();

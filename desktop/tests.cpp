@@ -1,5 +1,6 @@
 #include "config_device.h"
 #include "osd_format.h"
+#include "tray_language.h"
 #include <cstdio>
 #include <cstring>
 #include <stdexcept>
@@ -115,18 +116,18 @@ void check_configuration() {
 
 
 void check_display_template() {
-    Sample charging{"DualSense 90% (charging)", L"", 0x19};
+    Sample charging{"DualSense 90% (charging)", ControllerState::connected, 0x19};
     check(format_osd(charging,L"D{电量}C")==L"D90%C", "percent placeholder");
     check(format_osd(charging,L"{数值}/{电量} {状态} {数值}")==L"90/90% charging 90", "repeated placeholders");
     check(format_osd(charging,L"")==L"DualSense 90% (charging)", "default format");
     check(format_osd({},L"static").empty(), "disconnect clears custom text");
-    check(format_osd({"full",L"",0x2f},L"{电量} {状态}")==L"100% full","full battery");
-    check(format_osd({"error",L"",0xf0},L"{电量} {状态}")==L"? charging error","fault battery");
+    check(format_osd({"full",ControllerState::connected,0x2f},L"{电量} {状态}")==L"100% full","full battery");
+    check(format_osd({"error",ControllerState::connected,0xf0},L"{电量} {状态}")==L"? charging error","fault battery");
     for (const auto* pattern : {L"{电量} [{状态}]", L"{power} [{status}]",
                                 L"{заряд} [{статус}]", L"{batterie} [{état}]"}) {
         check(format_osd(charging,pattern)==L"90% [charging]", "same status for every placeholder language");
-        check(format_osd({"full",L"",0x2f},pattern)==L"100% [full]", "full, all aliases");
-        check(format_osd({"fault",L"",0xf0},pattern)==L"? [charging error]", "fault, all aliases");
+        check(format_osd({"full",ControllerState::connected,0x2f},pattern)==L"100% [full]", "full, all aliases");
+        check(format_osd({"fault",ControllerState::connected,0xf0},pattern)==L"? [charging error]", "fault, all aliases");
     }
     check(format_osd(charging,L"D{power}C {value}/{значение}/{valeur} {other}")
           ==L"D90%C 90/90/90 {other}", "numeric aliases and literal text");
@@ -134,6 +135,26 @@ void check_display_template() {
     check(from_utf8(to_utf8(L"手柄{电量}"))==L"手柄{电量}", "UTF-8 template");
 }
 
+
+void check_tray_language() {
+    check(!parse_tray_language("de"), "unsupported tray language");
+    for (auto item : {std::pair<const char*, const wchar_t*>{"zh", L"充电中"}, {"en", L"charging"},
+                      {"ru", L"заряжается"}, {"fr", L"en charge"}}) {
+        auto lang = parse_tray_language(item.first);
+        check(lang.has_value(), "supported tray language");
+        const auto connected = ControllerState::connected;
+        check(controller_status(*lang, connected, 0x19) == L"DualSense 90% (" + std::wstring(item.second) + L")",
+              "localized charging status");
+        check(controller_status(*lang, connected, 0x2f).find(L"100%") != std::wstring::npos, "full tray battery");
+        check(controller_status(*lang, connected, 0x0b).find(L'%') == std::wstring::npos, "unknown tray battery");
+        check(controller_status(*lang, connected, 0xa0) != controller_status(*lang, connected, 0xb0),
+              "distinct tray fault messages");
+        check(controller_status(*lang, ControllerState::disconnected, -1) !=
+              controller_status(*lang, ControllerState::unavailable, -1), "distinct HID diagnostics");
+        check(std::wstring(overlay_status(*lang, Overlay::ready)) != overlay_status(*lang, Overlay::offline),
+              "distinct RTSS connection states");
+    }
+}
 
 int main(int argc, char** argv) {
     if (argc == 2 && strcmp(argv[1], "--probe") == 0) {
@@ -143,6 +164,7 @@ int main(int argc, char** argv) {
         return sample.osd.empty() ? 2 : 0;
     }
     try {
+        check_tray_language();
         check_display_template();
         check_configuration();
         check_battery();

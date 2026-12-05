@@ -6,18 +6,31 @@
 #include <cwchar>
 #include <vector>
 
+PowerState power_state(unsigned char power) {
+    switch (power >> 4) {
+    case 0: return (power & 15) <= 10 ? PowerState::discharging : PowerState::unknown;
+    case 1: return (power & 15) <= 10 ? PowerState::charging : PowerState::unknown;
+    case 2: return PowerState::full;
+    case 10: return PowerState::voltage_fault;
+    case 11: return PowerState::temperature_fault;
+    case 15: return PowerState::charging_error;
+    default: return PowerState::unknown;
+    }
+}
+
 std::string battery_text(const unsigned char* report, size_t length) {
     // USBGetStateData::PowerPercent is at body byte 52, after report ID 0x01.
     if (length < 64 || report[0] != 1) return {};
     const auto level = report[53] & 15;
-    const auto state = report[53] >> 4;
-    if (state == 2) return "DualSense 100% (full)";
-    if (state == 10) return "DualSense: voltage fault";
-    if (state == 11) return "DualSense: temperature fault";
-    if (state == 15) return "DualSense: charging error";
-    if (state > 1 || level > 10) return "DualSense: battery unknown";
-    return "DualSense " + std::to_string(level * 10) + "%" +
-           (state == 1 ? " (charging)" : "");
+    switch (power_state(report[53])) {
+    case PowerState::full: return "DualSense 100% (full)";
+    case PowerState::voltage_fault: return "DualSense: voltage fault";
+    case PowerState::temperature_fault: return "DualSense: temperature fault";
+    case PowerState::charging_error: return "DualSense: charging error";
+    case PowerState::charging: return "DualSense " + std::to_string(level * 10) + "% (charging)";
+    case PowerState::discharging: return "DualSense " + std::to_string(level * 10) + "%";
+    default: return "DualSense: battery unknown";
+    }
 }
 
 namespace {
@@ -80,17 +93,17 @@ bool Controller::discover() {
 }
 
 Sample Controller::sample() {
-    if (path.empty() && !discover()) return {{}, L"等待 DS5Dongle 手柄连接"};
+    if (path.empty() && !discover()) return {{}, ControllerState::disconnected};
     // A fresh shared read handle once per sample avoids replaying a backlog of old reports.
     Device device(path.c_str(), GENERIC_READ);
     if (device.h == INVALID_HANDLE_VALUE) {
         if (diagnostics) std::printf("Open for shared read failed: %lu\n", GetLastError());
         path.clear();
-        return {{}, L"无法读取手柄（已断开或被独占）"};
+        return {{}, ControllerState::unavailable};
     }
     OVERLAPPED io{};
     io.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-    if (!io.hEvent) return {{}, L"无法建立 HID 读取事件"};
+    if (!io.hEvent) return {{}, ControllerState::event_failed};
     std::vector<unsigned char> report(input_size);
     DWORD count = 0;
     BOOL ok = ReadFile(device.h, report.data(), input_size, &count, &io);
@@ -102,8 +115,8 @@ Sample Controller::sample() {
     if (diagnostics) std::printf("ReadFile: %s, bytes=%lu, id=%02X, power=%02X\n",
                                  ok ? "ok" : "failed", count, report[0], report[53]);
     CloseHandle(io.hEvent);
-    if (!ok) { path.clear(); return {{}, L"等待新的手柄报告"}; }
+    if (!ok) { path.clear(); return {{}, ControllerState::awaiting_report}; }
     const auto text = battery_text(report.data(), count);
-    if (text.empty()) return {{}, L"等待有效的 USB 手柄报告"};
-    return {text, std::wstring(text.begin(), text.end()), report[53]};
+    if (text.empty()) return {{}, ControllerState::invalid_report};
+    return {text, ControllerState::connected, report[53]};
 }

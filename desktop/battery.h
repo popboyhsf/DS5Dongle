@@ -2,9 +2,13 @@
 #include <windows.h>
 #include <string>
 
+enum class ControllerState { searching, disconnected, unavailable, event_failed, awaiting_report, invalid_report, connected };
+enum class PowerState { discharging, charging, full, voltage_fault, temperature_fault, charging_error, unknown };
+PowerState power_state(unsigned char power);
+
 struct Sample {
     std::string osd;
-    std::wstring status;
+    ControllerState state = ControllerState::searching;
     int power = -1;
 };
 

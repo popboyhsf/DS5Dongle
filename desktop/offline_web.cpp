@@ -3,6 +3,7 @@
 #include "config_browser.h"
 #include "web_cache.h"
 #include "startup.h"
+#include "tray_language.h"
 #include <memory>
 #include <thread>
 
@@ -29,7 +30,7 @@ bool local_settings_request(const httplib::Request& req) {
            req.get_header_value("X-DS5-Settings") == "1";
 }
 
-bool start(OsdSettings& settings) {
+bool start(HWND owner, OsdSettings& settings) {
     server=std::make_unique<httplib::Server>();
     server->new_task_queue=[] {return new httplib::ThreadPool(2,4,16);};
     server->set_payload_max_length(1024);
@@ -83,6 +84,14 @@ bool start(OsdSettings& settings) {
         if((value.empty() && !req.body.empty()) || !settings.save(value)) {res.status=400; return;}
         res.status=204;
     });
+    server->Post("/api/tray/language", [owner](const httplib::Request& req, httplib::Response& res) {
+        if (!local_settings_request(req)) { res.status = 403; return; }
+        const auto language = parse_tray_language(req.body);
+        if (!language) { res.status = 400; return; }
+        if (!save_tray_language(*language)) { res.status = 500; return; }
+        PostMessageW(owner, tray_language_changed, 0, 0);
+        res.status = 204;
+    });
     server->Get("/api/startup", [](const auto&, auto& res) {
         StartupRegistration state{};
         if (read_startup_registration(state) != ERROR_SUCCESS) { res.status = 500; return; }
@@ -102,7 +111,7 @@ bool start(OsdSettings& settings) {
 }
 }
 void open_offline_config(HWND owner, OsdSettings& settings) {
-    if(!server && !start(settings)) {
+    if(!server && !start(owner, settings)) {
         MessageBoxW(owner,L"无法打开本地配置端口 38508。请检查端口占用后再试。",L"DS5 Bridge Config",MB_ICONERROR);
         return;
     }
