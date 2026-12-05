@@ -1,5 +1,7 @@
 # Pico2W DualSense 5 Bridge
 
+[Download the Windows x64 tray app for DS5Dongle v0.8](https://github.com/popboyhsf/DS5Dongle/releases/tag/desktop-v1.0.0) · [RTSS battery overlay and local configuration](desktop/README.md)
+
 [中文](./README.CN.md)
 
 > Turn a Raspberry Pi Pico2W (or other compatible board) into a wireless adapter for the DualSense (DS5) controller.

@@ -1,0 +1,58 @@
+{
+  "zh": {
+    "tokens": [
+      "电量",
+      "数值",
+      "状态"
+    ],
+    "label": "自定义显示文本",
+    "hint": "{电量} 含百分号，{数值} 仅显示数字，{状态} 显示充电状态。留空恢复默认。",
+    "example": "示例",
+    "save": "保存显示文本",
+    "saved": "已保存到此电脑",
+    "loadError": "无法读取本机设置，请重新打开配置窗口。",
+    "saveError": "保存失败，请确认托盘程序正在运行。"
+  },
+  "en": {
+    "tokens": [
+      "power",
+      "value",
+      "status"
+    ],
+    "label": "Custom display text",
+    "hint": "{power} includes %, {value} is the number alone, and {status} is the charging state. Leave blank for the default.",
+    "example": "Example",
+    "save": "Save display text",
+    "saved": "Saved on this PC",
+    "loadError": "Could not load settings. Reopen the configuration window.",
+    "saveError": "Could not save. Make sure the tray app is running."
+  },
+  "ru": {
+    "tokens": [
+      "заряд",
+      "значение",
+      "статус"
+    ],
+    "label": "Свой текст для RTSS",
+    "hint": "{заряд} — уровень с %, {значение} — только число, {статус} — состояние зарядки. Оставьте поле пустым для стандартного текста.",
+    "example": "Пример",
+    "save": "Сохранить текст",
+    "saved": "Сохранено на этом компьютере",
+    "loadError": "Не удалось загрузить настройки. Откройте окно снова.",
+    "saveError": "Не удалось сохранить текст. Проверьте, запущено ли приложение в трее."
+  },
+  "fr": {
+    "tokens": [
+      "batterie",
+      "valeur",
+      "état"
+    ],
+    "label": "Texte d’affichage personnalisé",
+    "hint": "{batterie} inclut le signe %, {valeur} donne le nombre seul et {état} indique l’état de charge. Laissez le champ vide pour rétablir le texte par défaut.",
+    "example": "Exemple",
+    "save": "Enregistrer le texte",
+    "saved": "Texte enregistré sur cet ordinateur",
+    "loadError": "Impossible de lire les réglages. Rouvrez la fenêtre de configuration.",
+    "saveError": "Échec de l’enregistrement. Vérifiez que l’application est en cours d’exécution."
+  }
+}

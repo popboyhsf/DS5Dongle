@@ -1,0 +1,9 @@
+.ds5-rtss { border-top: 1px solid var(--border); display: grid; gap: .45rem; margin-top: .65rem; padding-top: .85rem; color: var(--card-foreground); }
+.ds5-rtss h3 { font-weight: 650; color: var(--app-heading); }
+.ds5-rtss label { font-weight: 550; }
+.ds5-rtss small, .ds5-rtss output, .ds5-rtss [role=status] { font-size: .82rem; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.ds5-rtss input, .ds5-rtss button { font: inherit; border: 1px solid var(--input); border-radius: .5rem; padding: .4rem .65rem; }
+.ds5-rtss input { min-width: 0; background: var(--background); color: var(--foreground); }
+.ds5-rtss button { background: var(--secondary); color: var(--secondary-foreground); cursor: pointer; }
+.ds5-rtss button:disabled { opacity: .6; }
+.ds5-rtss [role=status]:empty { display: none; }
